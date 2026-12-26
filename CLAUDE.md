@@ -2,93 +2,66 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
+Course Explainer is a small server-rendered Flask app: a course list, course detail pages and a contact form.
 
-This is a Flask-based web application that displays course information. The application uses a simple MVC-style architecture with Flask handling routing, view functions rendering templates, and a Course model managing course data.
-
-## Development Environment
-
-### Setup
+## Commands
 
 ```bash
-# Windows
+# Setup
 python -m venv venv
-venv\Scripts\activate
-
-# Unix/Mac
-python -m venv venv
-source venv/bin/activate
-
-# Install dependencies
+venv\Scripts\activate            # Windows
+source venv/bin/activate         # Unix/Mac
 pip install -r requirements.txt
-```
 
-### Running the Application
-
-```bash
+# Run the app at http://127.0.0.1:5000 (debug mode)
 python src/app.py
-```
 
-The application will be available at `http://127.0.0.1:5000`
-
-### Running Tests
-
-```bash
 # Run all tests
 python -m unittest discover -s tests
 
-# Run a specific test file
-python -m unittest tests.test_app
-
-# Run a specific test case
+# Run a single test
 python -m unittest tests.test_app.AppTestCase.test_index
 ```
 
+Run these from the repository root with the venv active. No linter or build step is configured.
+
 ## Architecture
 
-### Application Structure
+- **Imports are relative to `src/`, which is not a package.** `app.py` uses `from views import ...` and `views.py` uses `from models import ...`. This works because `python src/app.py` puts `src/` on the path; `tests/test_app.py` adds it to `sys.path` itself.
+- **Routes are registered in `src/app.py` with `add_url_rule()`**, not `@app.route()`. View functions in `src/views.py` stay undecorated. A new page needs a view, an `add_url_rule()` call with an explicit `endpoint` (templates use it in `url_for()`), and usually a nav link in `layout.html`.
+- **There is no database.** Courses are `Course` objects in the `courses` list in `src/models.py`.
+- **A course's ID is its 1-based position in that list.** `index.html` builds links from `loop.index`, and the `course` view looks up `int(course_id) - 1`. Append new courses to the end: inserting or reordering changes existing URLs.
+- **The contact form is validated on the server** in `views.contact()`, which re-renders `contact.html` with an `errors` dict and the submitted values. Valid submissions are only printed to stdout, not stored or emailed.
+- **All styles are in `src/static/css/styles.css`**, which defines design tokens as CSS variables in `:root`. Reuse them. The design system is documented in `.claude/skills/ui-designer/references/design-system.md`.
 
-The application follows a modular Flask design:
+## Known Issues
 
-- **src/app.py**: Application entry point and Flask configuration. Routes are registered using `add_url_rule()` rather than decorators, which allows views to remain decoupled from Flask.
-- **src/views.py**: View functions that handle HTTP requests and return rendered templates. Views are pure functions that don't depend on Flask decorators.
-- **src/models.py**: Data models (currently in-memory Course objects stored in a list). No database backend - all course data is hardcoded.
-- **src/templates/**: Jinja2 HTML templates with inheritance structure (layout.html as base)
-- **src/static/css/**: CSS stylesheets for the application
+Remove entries as they are fixed.
 
-### Key Design Patterns
-
-1. **Separation of concerns**: Routes (app.py), view logic (views.py), and data (models.py) are separated into distinct modules.
-2. **Template inheritance**: Templates use Jinja2's extends/block pattern with layout.html as the base template.
-3. **Manual route registration**: Routes are registered with `add_url_rule()` instead of `@app.route()` decorators, allowing view functions to be imported and registered separately.
-
-### Data Model
-
-- Course data is stored in-memory as a list of Course objects in models.py
-- No database or persistence layer exists
-- To add new courses, modify the `courses` list in models.py
-
-## Important Notes
-
-- The views.py module imports only `render_template` from Flask, maintaining loose coupling
-- Course IDs in URLs are currently just passed to templates but not used to look up actual Course objects
-- The .env file contains Flask configuration (FLASK_APP and FLASK_ENV)
-- Virtual environment (venv/) should not be committed to version control
+- `test_index` fails: it expects "Welcome to the Course Explainer", which the homepage no longer contains.
+- `/course/<non-integer>` returns a 500, because the `course` view calls `int()` on an unvalidated string.
+- `course.html` has its own `<!DOCTYPE>` and `<head>` before `{% extends %}`, so they are output in addition to the layout's.
 
 ## Development Workflow
 
-### Add Unit Tests
+### Unit tests
 
-- Whenever you add any changes add unit tests and run and make sure the tests passes.
+Add unit tests with every change, then run the suite and make sure it passes.
 
-### Verify Changes with Playwright (MANDATORY)
+### Verify changes with Playwright (MANDATORY)
 
-**After implementing any new feature, you MUST:**
+After implementing any new feature, you MUST:
 
-1. Start the Flask application (if not already running - `python src/app.py`)
-2. Use the Playwright MCP tool to connect to the application at `http://127.0.0.1:5000`
-3. Navigate to and interact with the new feature to verify it works correctly
-4. Take a screenshot of the working feature
-5. Save the screenshot in the `test-output/` folder with a descriptive filename (e.g., `feature-name-verification-YYYY-MM-DD.png`)
+1. Start the app if it is not already running.
+2. Use the Playwright MCP tool to open `http://127.0.0.1:5000`.
+3. Navigate to the new feature and interact with it to verify it works.
+4. Save a screenshot in `test-output/` with a descriptive filename, e.g. `feature-name-verification-YYYY-MM-DD.png`.
 
-This step ensures that all features are visually verified and provides documentation of the working state of the application.
+### UI features
+
+`/implement_ui_user_story` runs design, implementation and verification in sequence. Its last phase names a `feature-verifier` agent that does not exist; use `ui-testing-agent`.
+
+## Rules
+
+- The user is a beginner, so explain changes in simple words.
+- Ask before adding new packages.
