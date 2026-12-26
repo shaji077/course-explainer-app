@@ -10,6 +10,7 @@ html,body { margin:0; padding:0; min-height:100%; font-family: -apple-system, Bl
   --bg-primary: #fafbfc;
   --bg-secondary: #f1f5f9;
   --bg-accent: #e0f2fe;
+  --bg-home: #dcfce7;
   --text-primary: #1e293b;
   --text-secondary: #64748b;
   --border: #e2e8f0;
@@ -218,6 +219,13 @@ h1 {
     padding: 12px 16px;
     color: #721c24;
     margin-bottom: 20px;
+}
+
+/* Home Page - Light green background */
+.home-page,
+.home-page .container,
+.home-page .courses-section {
+    background: var(--bg-home);
 }
 
 /* Home Page - Hero Section */

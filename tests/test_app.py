@@ -22,6 +22,12 @@ class AppTestCase(unittest.TestCase):
         self.assertIn(b'Data Science Fundamentals', response.data)
         self.assertIn(b'Go Programming Essentials', response.data)
 
+    def test_home_page_class_only_on_home(self):
+        """The class that turns the page light green is only on the home page"""
+        self.assertIn(b'<body class="home-page">', self.app.get('/').data)
+        self.assertNotIn(b'home-page', self.app.get('/contact').data)
+        self.assertNotIn(b'home-page', self.app.get('/course/1').data)
+
     def test_course(self):
         response = self.app.get('/course/1')
         self.assertEqual(response.status_code, 200)

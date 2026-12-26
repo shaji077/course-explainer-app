@@ -6,7 +6,7 @@
   <title>{% block title %}Course Explainer{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <header class="site-header">
     <div class="header-inner">
       <h1 class="site-title">Course Explainer</h1>
